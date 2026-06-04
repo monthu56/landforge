@@ -1,77 +1,106 @@
 # Landforge
 
-Система генерации статических маркетинговых лендингов на базе **Claude Code skills**:
-**создание → превью → публикация**, со встроенными SEO, аналитикой, A/B и аудитом изменений.
-Лендинги — самодостаточные статические HTML-страницы (контент в разметке, ноль JS на критическом
-пути → индексируемость и скорость). Без бэкенда, сборщика и тяжёлого тулинга.
+**Generate, A/B-test, deploy, and audit static landing pages — as Claude Code skills.**
 
-## Что внутри (скиллы)
+[![License: MIT](https://img.shields.io/github/license/monthu56/landforge)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/monthu56/landforge?style=social)](https://github.com/monthu56/landforge/stargazers)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-8A5CF6)](https://claude.com/claude-code)
 
-| Skill | Что делает |
+📖 **English** · [Русский](README.ru.md)
+
+Landforge is a small system of **Claude Code skills** that take a landing page from a brief to a
+deployed, measurable page — with SEO, analytics, A/B testing, and a change-audit trail built in.
+Landings stay **static HTML** (content in the markup, zero JS on the critical path), so they're
+fast and fully indexable. No bundler, no backend, no heavy tooling.
+
+## Why Landforge
+
+- **Static-first, indexable by design.** Content lives in the HTML — crawlers and social previews
+  see real content, not an empty `<div id="root">`.
+- **Brief → page.** Describe the offer; the generator produces a contract-compliant landing
+  (SEO tags, JSON-LD, analytics, A/B scaffold) and self-checks it.
+- **A/B on a single URL.** Inline split, no cloaking, variant piped into analytics — safe for SEO.
+- **Audit trail.** Every change is recorded (append-only journal + git) — "memory of changes".
+- **Portable.** Drop the whole system into any existing project with one skill.
+- **No build step.** What you edit is what ships.
+
+## Skills
+
+| Skill | What it does |
 |---|---|
-| **`/new-landing`** | лендинг из брифа: контракт + скелет + валидатор `check_landing.py` |
-| **`/landing-experiment`** | A/B-тест на одном URL (inline-сплит, без клоакинга), трекинг варианта, карточка теста |
-| **`/landing-journal`** | аудит-журнал изменений (`experiments/journal.jsonl` + git) — «память об изменениях» |
-| **`/landing-ads`** | рекламные материалы (UTM, тексты, ключи, экспорт для рекламных кабинетов) — артефакты |
-| **`/init-landing-system`** | развернуть всю систему в другой существующий проект |
+| **`/new-landing`** | a landing from a brief — contract + skeleton + `check_landing.py` validator |
+| **`/landing-experiment`** | an A/B test on one URL (inline split), variant tracking, experiment card |
+| **`/landing-journal`** | audit journal of every change (`experiments/journal.jsonl` + git) |
+| **`/landing-ads`** | ad materials (UTM, copy, keywords, editor exports) — artifacts, no spend |
+| **`/init-landing-system`** | deploy this whole system into another existing project |
 
-Вход генератора — **бриф** (единый формат + промпт-интервьюер для любой нейросети, см.
-`.claude/skills/new-landing/reference/`).
+The generator's input is a **brief** — a single format plus an interviewer prompt you can paste
+into any LLM (see `.claude/skills/new-landing/reference/`).
 
-## Требования
+## Quick start
 
-- **Claude Code** (скиллы исполняются в нём).
-- Для деплоя: сервер с **Docker + Traefik** и двумя `nginx`-контейнерами (прод/staging), деплой
-  через **GitHub Actions** по SSH. CI и nginx-конфиги — в комплекте (шаблоны с плейсхолдерами).
-
-## Быстрый старт
-
-**A. Использовать систему в этом репозитории**
-```bash
-# в Claude Code:
-/new-landing          # сгенерировать лендинг из брифа
+**A. Use the system in this repo**
+```text
+# in Claude Code:
+/new-landing          # generate a landing from a brief
 ```
 
-**B. Развернуть систему в свой существующий проект**
+**B. Install the system into your own existing project**
 ```bash
-# 1) обновить снимок и поставить установщик глобально:
 bash .claude/skills/init-landing-system/scripts/sync_templates.sh
 bash .claude/skills/init-landing-system/scripts/install_user.sh
-# 2) в своём проекте (Claude Code):
-/init-landing-system  # спросит бренд/домены/slug и развернёт систему (merge-aware)
+# then, in your project (Claude Code):
+/init-landing-system  # asks for brand/domains/slug, deploys the system (merge-aware)
 ```
 
-## Деплой (CI/CD)
+## How it works
 
-`.github/workflows/deploy.yml` маршрутизирует по ветке:
+```
+brief ──▶ /new-landing ──▶ static HTML (SEO + analytics + A/B scaffold)
+              │                     │  self-check: check_landing.py
+              ▼                     ▼
+        git branch ─────▶ preview URL ─────▶ review ─────▶ prod
+                                                  every step → audit journal
+```
 
-| Ветка | Назначение | Индексация |
+## Requirements
+
+- **Claude Code** (the skills run inside it).
+- For deployment: a server with **Docker + Traefik** and two `nginx` containers (prod/staging),
+  deployed via **GitHub Actions** over SSH. CI and nginx configs are included as templates.
+
+## Deployment
+
+`.github/workflows/deploy.yml` routes by branch:
+
+| Branch | Target | Index |
 |---|---|---|
-| `main` | прод | индексируется |
+| `main` | production | indexable |
 | `dev` | staging | `noindex` |
-| любая другая | превью `…/{branch}` | `noindex` |
+| any other | preview at `…/{branch}` | `noindex` |
 
-Инфраструктурные значения (домены, контейнеры, каталоги) — плейсхолдеры `{{…}}`, подставляются
-`init-landing-system` или вручную (см. `.claude/skills/init-landing-system/reference/placeholders.md`).
-Индексируется только прод (staging/превью закрыты `X-Robots-Tag: noindex` на уровне nginx).
+Infra values (domains, containers, dirs) are `{{placeholders}}` resolved by `init-landing-system`
+or by hand (`.claude/skills/init-landing-system/reference/placeholders.md`). Only production is
+indexed — staging and previews are closed with `X-Robots-Tag: noindex` at the nginx layer.
 
-## Структура
+## Project structure
 
 ```
-.claude/skills/      скиллы (new-landing, landing-experiment, landing-journal, landing-ads, init-landing-system)
-.github/workflows/   CI: deploy.yml (branch-routed), cleanup-preview.yml
-deploy/              nginx.{prod,staging}.conf (IaC, шаблоны)
-docs/adr/            журнал архитектурных решений (README + template)
-experiments/         A/B-эксперименты + аудит-журнал
-CLAUDE.md            памятка для Claude Code
+.claude/skills/   the skills (new-landing, landing-experiment, landing-journal, landing-ads, init-landing-system)
+.github/workflows/ CI: deploy.yml (branch-routed), cleanup-preview.yml
+deploy/           nginx.{prod,staging}.conf (IaC templates)
+docs/adr/         architecture decision records
+experiments/      A/B experiments + audit journal
+CLAUDE.md         notes for Claude Code
 ```
 
-## Лицензия
+## Contributing
 
-[MIT](LICENSE).
+PRs welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+The one rule that must never break: a landing stays **static HTML with content in the markup and
+zero JS on the critical path** (see [ADR-0001](docs/adr/0001-static-html-invariant.md)).
 
-## Вклад
+## License
 
-Решения фиксируйте как ADR в [`docs/adr/`](docs/adr/) (шаблон — `docs/adr/template.md`).
-Главный инвариант, который нельзя нарушать: лендинг остаётся **статическим HTML с контентом в
-разметке и без JS на критическом пути**.
+[MIT](LICENSE) © Александр Перебоев
