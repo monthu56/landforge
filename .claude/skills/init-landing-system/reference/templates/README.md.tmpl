@@ -1,0 +1,39 @@
+# {{BRAND}} — система лендингов
+
+Система генерации статических маркетинговых лендингов: **создание → превью → публикация**, со
+встроенными SEO, аналитикой и A/B. Развёрнута из системы landing-* (skill `init-landing-system`).
+
+> **TL;DR**
+> - Лендинг = **один самодостаточный статический HTML** (контент в разметке, ноль JS на критпути).
+> - `main` → **{{PROD_DOMAIN}}** (прод), `dev` → **{{STAGING_DOMAIN}}** (staging), любая другая ветка → **{{STAGING_DOMAIN}}/{branch}** (превью).
+> - Решения фиксируем в [`docs/adr/`](docs/adr/); тонкости для ИИ-ассистента — в [`CLAUDE.md`](CLAUDE.md).
+
+## Скиллы-генераторы (`.claude/skills/`)
+- **`/new-landing`** — лендинг из брифа (контракт + скелет + `check_landing.py`).
+- **`/landing-experiment`** — A/B на одном URL (inline-сплит), трекинг варианта, аудит.
+- **`/landing-journal`** — аудит-журнал изменений (`experiments/`).
+- **`/landing-ads`** — реклама: UTM, тексты, ключи, экспорт для кабинетов (артефакты).
+
+## Окружения и деплой
+
+| Ветка | URL | Контейнер → webroot |
+|---|---|---|
+| `main` | https://{{PROD_DOMAIN}} | `{{PROD_CONTAINER}}` → `{{PROD_DIR}}/html` |
+| `dev` | https://{{STAGING_DOMAIN}} | `{{STAGING_CONTAINER}}` → `{{STAGING_DIR}}/html` |
+| прочие | https://{{STAGING_DOMAIN}}/{branch} | тот же staging-контейнер, подпапка |
+
+CI — `.github/workflows/deploy.yml` (push в любую ветку). Индексируется только прод; staging и
+превью закрыты `noindex` (nginx). Секреты деплоя: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`,
+`DEPLOY_KNOWN_HOSTS`.
+
+## Локально
+```bash
+python3 -m http.server 8000   # → http://localhost:8000/index.html
+```
+
+## Что настроить после init (чеклист)
+- [ ] Сервер: два контейнера nginx (`{{PROD_CONTAINER}}`, `{{STAGING_CONTAINER}}`) + Traefik-роуты на домены.
+- [ ] DNS: `{{PROD_DOMAIN}}` и `{{STAGING_DOMAIN}}` → сервер.
+- [ ] GitHub-secrets `DEPLOY_*`.
+- [ ] Первый лендинг: `/new-landing`.
+- [ ] Аналитика: вписать реальный `{{METRIKA_ID}}` / `{{GA4_ID}}`, верификации.

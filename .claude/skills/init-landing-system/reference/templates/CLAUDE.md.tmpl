@@ -1,0 +1,49 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repo. Human overview: [`README.md`](README.md). Decisions:
+[`docs/adr/`](docs/adr/).
+
+## What this is
+
+A **content-management / generation system for static landing pages** for **{{BRAND}}**, deployed
+from the landing-* system (`init-landing-system`). **Not** a build-tooling project (no bundler,
+test runner, lint).
+
+> **Hard invariant:** a landing is a **static HTML file with content in the markup and zero JS on
+> the critical path** (CSS/JS inlined). Crawlers must see real content, not an empty root. Any
+> generator must keep producing static, indexable HTML.
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `index.html` (or per-landing HTML) | Production homepage — static single file. Deployed as `index.html`. |
+| `blog/<slug>/index.html` | Blog, clean URLs (if used). |
+| `robots.txt`, `sitemap.xml`, `og-cover.png`, `logo.svg` | Root static. |
+| `deploy/nginx.{prod,staging}.conf` | nginx per env (IaC, shipped by CI). |
+| `.github/workflows/` | `deploy.yml` (branch-routed), `cleanup-preview.yml`. |
+| `.claude/skills/` | Generators: `new-landing`, `landing-experiment`, `landing-journal`, `landing-ads`. |
+| `experiments/` | A/B + audit journal. Not deployed. |
+| `docs/adr/` | Decision records. |
+
+## Generator skills
+- **`/new-landing`** — landing from a brief (contract + skeleton + `check_landing.py`).
+- **`/landing-experiment`** — A/B on one URL (inline split), variant tracking, experiment card.
+- **`/landing-journal`** — audit journal: `experiments/journal.jsonl` + `journal.md` + git. **Log
+  every meaningful action** via `scripts/log_event.py`.
+- **`/landing-ads`** — UTM, ad copy, keywords, editor exports → `ads/<campaign>/` (artifacts only).
+
+## Branches & deployment
+
+`.github/workflows/deploy.yml` routes by branch: `main` → **{{PROD_DOMAIN}}** (`{{PROD_CONTAINER}}`,
+indexable); `dev` → **{{STAGING_DOMAIN}}** (`{{STAGING_CONTAINER}}`, noindex); any other →
+**{{STAGING_DOMAIN}}/<slug>** (preview, noindex). Server runs Traefik in front of two nginx
+containers; webroots `{{PROD_DIR}}/html` and `{{STAGING_DIR}}/html`. Secrets: `DEPLOY_HOST`,
+`DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`. Only prod is indexed (`X-Robots-Tag: noindex`
+on staging via nginx). **Shipping = edit the homepage / blog, commit, push.**
+
+## Conventions
+- In-code comments in Russian; commit messages in English.
+- Any landing must pass `.claude/skills/new-landing/scripts/check_landing.py`.
+- Every meaningful landing/experiment change → a record in the audit journal (`landing-journal`).
+- Changing infra/deploy/SEO/system → update `README.md` **and** `CLAUDE.md`, add an ADR.

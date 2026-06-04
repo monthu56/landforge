@@ -1,0 +1,170 @@
+<!doctype html>
+<!-- build:{{SLUG}}-landing-v1 · сгенерировано skill new-landing. Замени контентные {{…}} плейсхолдеры. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}"/>
+<meta name="robots" content="index, follow, max-image-preview:large"/>
+<meta name="theme-color" content="{{THEME_COLOR}}"/>
+<link rel="icon" type="image/svg+xml" href="{{FAVICON_DATA_URI}}"/>
+<link rel="canonical" href="{{CANONICAL_URL}}"/>
+
+<!-- Open Graph -->
+<meta property="og:type" content="website"/>
+<meta property="og:locale" content="ru_RU"/>
+<meta property="og:site_name" content="{{SITE_NAME}}"/>
+<meta property="og:title" content="{{OG_TITLE}}"/>
+<meta property="og:description" content="{{OG_DESCRIPTION}}"/>
+<meta property="og:url" content="{{CANONICAL_URL}}"/>
+<meta property="og:image" content="{{OG_IMAGE}}"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="{{OG_TITLE}}"/>
+<meta name="twitter:description" content="{{OG_DESCRIPTION}}"/>
+<meta name="twitter:image" content="{{OG_IMAGE}}"/>
+
+<!-- Верификация поисковиков (подставляются отдельно) -->
+<meta name="yandex-verification" content="{{YANDEX_VERIFICATION}}"/>
+<meta name="google-site-verification" content="{{GOOGLE_VERIFICATION}}"/>
+
+<!-- Schema.org — минимум Organization; добавь Product/FAQPage/WebSite по содержанию -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"{{ORG_NAME}}","url":"{{CANONICAL_URL}}","description":"{{ORG_DESCRIPTION}}","areaServed":"RU"}
+</script>
+
+<style>
+:root{
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --bg:#fff; --fg:#16182a; --muted:#5b5e72; --border:#e7e8ef; --tint:#f6f7fb;
+  --primary:{{PRIMARY_COLOR}}; --primary-fg:#fff;
+  --radius:14px; --container:72rem;
+  --shadow:0 18px 40px -12px rgb(16 18 40 / .16), 0 6px 14px -8px rgb(16 18 40 / .08);
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font-family:var(--font-sans);background:var(--bg);color:var(--fg);
+  font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none} img,svg{display:block;max-width:100%} h1,h2,h3{margin:0;line-height:1.1;letter-spacing:-.02em}
+.container{max-width:var(--container);margin:0 auto;padding:0 1.25rem}
+.section{padding:5rem 0;position:relative} .section--tint{background:var(--tint)}
+.eyebrow{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--primary)}
+.h-sec{font-size:clamp(1.8rem,3.2vw,2.6rem)} .lead{font-size:clamp(1.05rem,1.4vw,1.2rem);color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.85rem 1.4rem;border-radius:var(--radius);
+  font-weight:600;border:1px solid transparent;cursor:pointer;font-size:1rem}
+.btn--primary{background:var(--primary);color:var(--primary-fg)}
+.btn--ghost{background:transparent;border-color:var(--border)}
+.grid{display:grid;gap:1.25rem} @media(min-width:760px){.grid--3{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow)}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:1rem 0}
+.hero{padding:4.5rem 0 4rem;text-align:left}
+.hero h1{font-size:clamp(2.1rem,4.5vw,3.3rem);margin-bottom:1rem;text-wrap:balance}
+.faq details{border-bottom:1px solid var(--border);padding:1rem 0}
+.faq summary{font-weight:600;cursor:pointer} .footer{padding:3rem 0;color:var(--muted);border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<header class="container">
+  <div class="topbar">
+    <a href="#" class="brand" style="font-weight:700">{{BRAND}}</a>
+    <a href="#cta" class="btn btn--primary" data-goal="cta_click">{{NAV_CTA}}</a>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="section hero container">
+    <p class="eyebrow">{{HERO_EYEBROW}}</p>
+    <h1>{{HERO_H1}}</h1>
+    <p class="lead">{{HERO_SUBTITLE}}</p>
+    <p style="margin-top:1.5rem">
+      <a href="#cta" class="btn btn--primary" data-goal="cta_click">{{CTA_PRIMARY}}</a>
+      <a href="#how" class="btn btn--ghost">{{CTA_SECONDARY}}</a>
+    </p>
+  </section>
+
+  <!-- ПРОБЛЕМА -->
+  <section class="section section--tint">
+    <div class="container">
+      <p class="eyebrow">{{PROBLEM_EYEBROW}}</p>
+      <h2 class="h-sec">{{PROBLEM_H2}}</h2>
+      <p class="lead" style="max-width:48rem">{{PROBLEM_TEXT}}</p>
+    </div>
+  </section>
+
+  <!-- КАК РАБОТАЕТ -->
+  <section id="how" class="section">
+    <div class="container">
+      <h2 class="h-sec">{{HOW_H2}}</h2>
+      <div class="grid grid--3" style="margin-top:2rem">
+        <div class="card"><h3>{{STEP1_TITLE}}</h3><p>{{STEP1_TEXT}}</p></div>
+        <div class="card"><h3>{{STEP2_TITLE}}</h3><p>{{STEP2_TEXT}}</p></div>
+        <div class="card"><h3>{{STEP3_TITLE}}</h3><p>{{STEP3_TEXT}}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ОФФЕР / ТАРИФ -->
+  <section class="section section--tint">
+    <div class="container">
+      <h2 class="h-sec">{{OFFER_H2}}</h2>
+      <p class="lead">{{OFFER_TEXT}}</p>
+    </div>
+  </section>
+
+  <!-- FAQ (если есть — иначе удали секцию и FAQPage из JSON-LD) -->
+  <section class="section faq">
+    <div class="container" style="max-width:48rem">
+      <h2 class="h-sec">{{FAQ_H2}}</h2>
+      <details><summary>{{FAQ_Q1}}</summary><p>{{FAQ_A1}}</p></details>
+      <details><summary>{{FAQ_Q2}}</summary><p>{{FAQ_A2}}</p></details>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta" class="section">
+    <div class="container" style="text-align:center">
+      <h2 class="h-sec">{{CTA_H2}}</h2>
+      <p class="lead">{{CTA_TEXT}}</p>
+      <p style="margin-top:1.5rem">
+        <a href="mailto:{{CONTACT_EMAIL}}" class="btn btn--primary" data-goal="cta_click">{{CTA_PRIMARY}}</a>
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <p>© <span id="year"></span> {{BRAND}}. {{FOOTER_NOTE}}</p>
+  </div>
+</footer>
+
+<script>
+/* Минимальный vanilla-JS: год в подвале. Контент не зависит от JS. */
+document.getElementById("year").textContent = new Date().getFullYear();
+</script>
+
+<!-- Яндекс.Метрика (guard: с плейсхолдером не грузится) -->
+<script>
+(function(){ var MID="{{METRIKA_ID}}"; if(!/^\d+$/.test(MID)) return;
+  (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+  m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
+  k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+  (window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");
+  ym(MID,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});
+})();
+</script>
+<script>
+(function(){ var GID="{{GA4_ID}}"; if(!/^G-/.test(GID)) return;
+  var s=document.createElement("script");s.async=1;s.src="https://www.googletagmanager.com/gtag/js?id="+GID;document.head.appendChild(s);
+  window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};
+  gtag("js",new Date());gtag("config",GID);
+})();
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/{{METRIKA_ID}}" style="position:absolute;left:-9999px" alt=""/></div></noscript>
+
+</body>
+</html>

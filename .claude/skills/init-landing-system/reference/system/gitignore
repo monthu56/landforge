@@ -1,0 +1,11 @@
+# Локальные артефакты инструментов
+.playwright-mcp/
+_site/
+
+# macOS
+.DS_Store
+
+# Редакторы / IDE
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,147 @@
+name: Deploy (main→prod · dev→staging · others→preview)
+
+# Маршрутизация по ветке:
+#   main  → {{PROD_DOMAIN}}                  (контейнер {{PROD_CONTAINER}},     индексируется)
+#   dev   → {{STAGING_DOMAIN}}              (контейнер {{STAGING_CONTAINER}}, noindex)
+#   *     → {{STAGING_DOMAIN}}/{branch}     (тот же new-контейнер, подпапка,    noindex)
+# Превью-папки чистятся отдельным workflow при удалении ветки (cleanup-preview.yml).
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+concurrency:
+  # Деплои разных веток не блокируют друг друга; один и тот же бранч — сериализуется.
+  group: deploy-${{ github.ref_name }}
+  # Превью можно отменять на лету; prod/dev — никогда (не клобберим выкатку).
+  cancel-in-progress: ${{ github.ref_name != 'main' && github.ref_name != 'dev' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve target environment
+        run: |
+          set -euo pipefail
+          BRANCH="${{ github.ref_name }}"
+          # slug: безопасный сегмент пути (feature/Foo_1 → feature-foo_1)
+          SLUG=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's#[^a-z0-9._-]+#-#g; s#^-+##; s#-+$##')
+          NEW_DIR={{STAGING_DIR}}
+          PROD_DIR={{PROD_DIR}}
+          case "$BRANCH" in
+            main)
+              {
+                echo "ENVNAME=prod"
+                echo "VHOST={{PROD_DOMAIN}}"
+                echo "WEBROOT=$PROD_DIR/html"
+                echo "CONTAINER={{PROD_CONTAINER}}"
+                echo "NGINX_SRC=deploy/nginx.prod.conf"
+                echo "NGINX_DEST=$PROD_DIR/nginx.conf"
+                echo "URLPATH=/"
+                echo "INDEXABLE=true"
+                echo "RSYNC_DELETE=--delete"   # webroot изолирован — чистим лишнее
+              } >> "$GITHUB_ENV" ;;
+            dev)
+              {
+                echo "ENVNAME=staging"
+                echo "VHOST={{STAGING_DOMAIN}}"
+                echo "WEBROOT=$NEW_DIR/html"
+                echo "CONTAINER={{STAGING_CONTAINER}}"
+                echo "NGINX_SRC=deploy/nginx.staging.conf"
+                echo "NGINX_DEST=$NEW_DIR/nginx.conf"
+                echo "URLPATH=/"
+                echo "INDEXABLE=false"
+                echo "RSYNC_DELETE="           # НЕ --delete: в корне лежат превью-подпапки
+              } >> "$GITHUB_ENV" ;;
+            *)
+              case "$SLUG" in
+                ""|blog|assets|index.html|robots.txt|sitemap.xml|og-cover.png|logo.svg|nginx.conf)
+                  echo "::error::Зарезервированный/пустой slug ветки: '$SLUG' — переименуй ветку"; exit 1 ;;
+              esac
+              {
+                echo "ENVNAME=preview"
+                echo "VHOST={{STAGING_DOMAIN}}"
+                echo "WEBROOT=$NEW_DIR/html/$SLUG"
+                echo "CONTAINER={{STAGING_CONTAINER}}"
+                echo "NGINX_SRC=deploy/nginx.staging.conf"
+                echo "NGINX_DEST=$NEW_DIR/nginx.conf"
+                echo "URLPATH=/$SLUG/"
+                echo "INDEXABLE=false"
+                echo "RSYNC_DELETE=--delete"   # своя изолированная подпапка — чистим
+              } >> "$GITHUB_ENV" ;;
+          esac
+          echo "SLUG=$SLUG" >> "$GITHUB_ENV"
+          echo "→ branch=$BRANCH slug=$SLUG"
+
+      - name: Build site directory
+        run: |
+          set -euo pipefail
+          rm -rf _site && mkdir -p _site
+          # Прод-домашняя = статический Variant B (SEO), деплоится как index.html.
+          cp index.html _site/index.html
+          cp sitemap.xml og-cover.png logo.svg _site/
+          cp -r blog   _site/blog     # весь блог целиком (все статьи, без хардкод-списка)
+          # robots.txt: прод — индексируется; non-prod — полностью закрыт.
+          if [ "$INDEXABLE" = "true" ]; then
+            cp robots.txt _site/robots.txt
+          else
+            printf 'User-agent: *\nDisallow: /\n' > _site/robots.txt
+          fi
+          echo "----- _site -----"; find _site -type f | sort
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy content + nginx config, validate, reload
+        run: |
+          set -euo pipefail
+          REMOTE="${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
+          KEY=~/.ssh/id_ed25519
+          SSH="ssh -i $KEY $REMOTE"
+          $SSH "mkdir -p '$WEBROOT'"
+          # Контент (per-file атомарно; --delay-updates применяет пачку в конце).
+          rsync -az --delay-updates $RSYNC_DELETE -e "ssh -i $KEY" _site/ "$REMOTE:$WEBROOT/"
+          # nginx-конфиг окружения (IaC): заливаем, валидируем в контейнере, только потом reload.
+          scp -i $KEY "$NGINX_SRC" "$REMOTE:$NGINX_DEST"
+          $SSH "docker exec $CONTAINER nginx -t && docker exec $CONTAINER nginx -s reload && echo \"reloaded $CONTAINER @ \$(date -Iseconds)\""
+
+      - name: Smoke test (content + indexability)
+        run: |
+          set -euo pipefail
+          IP="${{ secrets.DEPLOY_HOST }}"
+          base="https://$IP$URLPATH"
+          # bash-сопоставление вместо `printf | grep -q`: grep -q закрывает pipe рано,
+          # printf ловит SIGPIPE, и pipefail рушит условие даже при найденном маркере.
+          ok=0
+          for i in 1 2 3 4 5; do
+            body=$(curl -sk -H "Host: $VHOST" "$base" || true)
+            if [[ "$body" == *"build:"* && "$body" == *"<h1"* ]]; then
+              echo "[$ENVNAME] homepage OK (H1 + marker) @ $URLPATH"; ok=1; break
+            fi
+            echo "attempt $i: not ready yet"; sleep 3
+          done
+          [ "$ok" = 1 ] || { echo "homepage smoke FAILED"; exit 1; }
+
+          # Блог-статья отдаётся (clean URL).
+          bcode=$(curl -sk -o /dev/null -w '%{http_code}' -H "Host: $VHOST" "${base}blog/skrytye-diskvalifikatory-v-tenderah/" || true)
+          echo "blog article → HTTP $bcode"; [ "$bcode" = 200 ] || { echo "blog smoke FAILED"; exit 1; }
+
+          # Индексируемость: non-prod обязан быть noindex, prod — обязан НЕ быть noindex.
+          hdrs=$(curl -sk -D - -o /dev/null -H "Host: $VHOST" "$base" || true)
+          low="${hdrs,,}"
+          if [ "$INDEXABLE" = "false" ]; then
+            [[ "$low" == *"x-robots-tag: noindex"* ]] && echo "noindex present ✓" \
+              || { echo "MISSING noindex on non-prod"; echo "$hdrs"; exit 1; }
+          else
+            [[ "$low" == *"x-robots-tag: noindex"* ]] && { echo "PROD must NOT be noindex"; exit 1; } \
+              || echo "prod is indexable ✓"
+          fi
+          echo "[$ENVNAME] deploy verified → $base"

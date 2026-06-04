@@ -1,0 +1,38 @@
+name: Cleanup preview on branch delete
+
+# Когда ветку удаляют — удаляем её превью-папку {{STAGING_DOMAIN}}/{branch}.
+# ВАЖНО: события delete берут workflow из ДЕФОЛТНОЙ ветки (main), поэтому этот
+# файл должен присутствовать в main, иначе очистка не запустится.
+
+on:
+  delete
+
+jobs:
+  cleanup:
+    # Только ветки (не теги) и не основные окружения.
+    if: github.event.ref_type == 'branch' && github.event.ref != 'main' && github.event.ref != 'dev'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Remove preview directory
+        run: |
+          set -euo pipefail
+          BRANCH="${{ github.event.ref }}"
+          SLUG=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's#[^a-z0-9._-]+#-#g; s#^-+##; s#-+$##')
+          # Защита: пустой/зарезервированный slug никогда не трогаем.
+          case "$SLUG" in
+            ""|blog|assets|index.html|robots.txt|sitemap.xml|og-cover.png|logo.svg|nginx.conf)
+              echo "Пропуск: зарезервированный/пустой slug '$SLUG'"; exit 0 ;;
+          esac
+          REMOTE="${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
+          TARGET="{{STAGING_DIR}}/html/$SLUG"
+          echo "Удаляю превью: $TARGET"
+          ssh -i ~/.ssh/id_ed25519 "$REMOTE" \
+            "rm -rf '$TARGET' && docker exec {{STAGING_CONTAINER}} nginx -s reload && echo 'preview removed: $SLUG'"
