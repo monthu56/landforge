@@ -23,6 +23,8 @@ fast and fully indexable. No bundler, no backend, no heavy tooling.
 - **A/B on a single URL.** Inline split, no cloaking, variant piped into analytics — safe for SEO.
 - **Audit trail.** Every change is recorded (append-only journal + git) — "memory of changes".
 - **Portable.** Drop the whole system into any existing project with one skill.
+- **Works with any agent.** The toolbox is also exposed as an **MCP server** — call it from
+  Cursor, Claude Desktop or your own agent, not only Claude Code.
 - **No build step.** What you edit is what ships.
 
 ## Skills
@@ -37,6 +39,20 @@ fast and fully indexable. No bundler, no backend, no heavy tooling.
 
 The generator's input is a **brief** — a single format plus an interviewer prompt you can paste
 into any LLM (see `.claude/skills/new-landing/reference/`).
+
+## Use from any agent (MCP)
+
+Beyond Claude Code, the deterministic toolbox (validators, audit journal, UTM) is exposed as an
+**MCP server**, so Cursor, Claude Desktop or your own agent can call it too. Tools wrap the same
+scripts — one source of logic — and the contract, brief schema and skeleton are served as
+resources. Generation itself stays with the host's model.
+
+```bash
+pip install -e mcp     # then point your MCP client at the `landforge-mcp` stdio server
+```
+
+See [`mcp/README.md`](mcp/README.md) and [ADR-0002](docs/adr/0002-mcp-server.md). The static-HTML
+invariant is untouched — the server is an optional dev tool, never part of a landing's runtime.
 
 ## Quick start
 
@@ -67,6 +83,8 @@ brief ──▶ /new-landing ──▶ static HTML (SEO + analytics + A/B scaffo
 ## Requirements
 
 - **Claude Code** (the skills run inside it).
+- *(optional)* **Any MCP host** (Claude Desktop, Cursor, custom agents) — to drive the toolbox
+  via the bundled MCP server (`mcp/`, needs Python ≥ 3.10) instead of / alongside Claude Code.
 - For deployment: a server with **Docker + Traefik** and two `nginx` containers (prod/staging),
   deployed via **GitHub Actions** over SSH. CI and nginx configs are included as templates.
 
@@ -88,6 +106,7 @@ indexed — staging and previews are closed with `X-Robots-Tag: noindex` at the 
 
 ```
 .claude/skills/   the skills (new-landing, landing-experiment, landing-journal, landing-ads, init-landing-system)
+mcp/              optional MCP server — exposes the toolbox to any MCP host (ADR-0002)
 .github/workflows/ CI: deploy.yml (branch-routed), cleanup-preview.yml
 deploy/           nginx.{prod,staging}.conf (IaC templates)
 docs/adr/         architecture decision records

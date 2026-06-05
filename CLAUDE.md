@@ -22,6 +22,15 @@ skills + deployment infra. **Not** a build-tooling project (no bundler, test run
 - **`init-landing-system`** — deploy this whole system into another project (snapshot + sync +
   user-level install).
 
+## MCP server (`mcp/`)
+
+The toolbox is also exposed as an **MCP server** (ADR-0002) — any MCP host can call it, not only
+Claude Code. Thin wrapper: each tool runs the same `.claude/skills/*/scripts/*.py` via subprocess
+(one source of logic). Validators / journal / UTM as **tools**; contract, brief schema, skeleton
+and journal as **resources**. Transport stdio; optional dependency (Python ≥ 3.10, `mcp`); the
+static-HTML invariant is untouched. New skill script → add a matching tool (keep CLI↔MCP parity).
+See [`mcp/README.md`](mcp/README.md).
+
 ## Infra & deployment
 
 `.github/workflows/deploy.yml` routes by branch: `main` → prod (indexable); `dev` → staging

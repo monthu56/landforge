@@ -1,0 +1,11 @@
+{
+  "_comment": "Пример конфига MCP-клиента (Claude Desktop, Cursor и др.) для подключения Landforge по stdio. LANDFORGE_PROJECT_ROOT — путь к проекту, где установлена система Landforge (есть .claude/skills/…). Если не задать — сервер определит корень по git от своего рабочего каталога.",
+  "mcpServers": {
+    "landforge": {
+      "command": "landforge-mcp",
+      "env": {
+        "LANDFORGE_PROJECT_ROOT": "/path/to/your/landing-project"
+      }
+    }
+  }
+}
