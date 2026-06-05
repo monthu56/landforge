@@ -6,9 +6,10 @@ scripts: each tool runs the same CLI a Claude Code skill would, so **the scripts
 source of logic** (see [ADR-0002](../docs/adr/0002-mcp-server.md)). Transport is **stdio**.
 
 > The server does **not** generate landings by itself — it has no LLM. It exposes the
-> deterministic toolbox (validators, audit journal, UTM) as **tools** and the system's contract,
-> brief schema and skeleton as **resources**. Generation stays with your host's model
-> (prompts arrive in Phase 2).
+> deterministic toolbox (validators, audit journal, UTM) as **tools**, the system's contract,
+> brief schema and skeleton as **resources**, and the generative workflows (brief interview,
+> landing generation, A/B checklist) as **prompts**. The writing is done by your host's model —
+> the server just hands it the interviewer, the contract and the skeleton.
 
 ## Tools
 
@@ -30,6 +31,17 @@ source of logic** (see [ADR-0002](../docs/adr/0002-mcp-server.md)). Transport is
 | `landforge://brief-schema` | the brief schema — the generator's only input |
 | `landforge://skeleton` | reference landing skeleton (HTML with placeholders) |
 | `landforge://journal` | current audit journal (`experiments/journal.jsonl`) |
+
+## Prompts
+
+| Prompt | Args | Does |
+|---|---|---|
+| `brief_interview` | — | run the system's interviewer to collect a structured brief (the generator's input) |
+| `generate_landing` | `brief` | instruct the host model to build a static landing from a brief, per contract + skeleton, then run `check_landing` |
+| `ab_launch_checklist` | `landing?`, `experiment?` | the A/B launch checklist (traffic gate, one variable per test, honest stopping) |
+
+Prompts return template instructions only — the host's model does the generation, pulling the
+contract and skeleton from the resources above.
 
 ## Install
 

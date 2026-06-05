@@ -27,7 +27,8 @@ skills + deployment infra. **Not** a build-tooling project (no bundler, test run
 The toolbox is also exposed as an **MCP server** (ADR-0002) — any MCP host can call it, not only
 Claude Code. Thin wrapper: each tool runs the same `.claude/skills/*/scripts/*.py` via subprocess
 (one source of logic). Validators / journal / UTM as **tools**; contract, brief schema, skeleton
-and journal as **resources**. Transport stdio; optional dependency (Python ≥ 3.10, `mcp`); the
+and journal as **resources**; brief interviewer / generation / A/B checklist as **prompts**.
+Transport stdio; optional dependency (Python ≥ 3.10, `mcp`); the
 static-HTML invariant is untouched. New skill script → add a matching tool (keep CLI↔MCP parity).
 See [`mcp/README.md`](mcp/README.md).
 

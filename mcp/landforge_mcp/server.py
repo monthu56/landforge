@@ -108,6 +108,27 @@ def read_ref(key: str) -> str:
     return fp.read_text(encoding="utf-8")
 
 
+def read_skill(rel: str) -> str:
+    """Прочитать произвольный файл из `.claude/skills/<rel>` (для prompts)."""
+    fp = skills_dir(project_root()) / rel
+    if not fp.exists():
+        return f"(не найдено: {fp} — установлена ли система Landforge?)"
+    return fp.read_text(encoding="utf-8")
+
+
+def between_markers(text: str, marker: str = "=====") -> str:
+    """Вернуть текст между первой парой строк-маркеров (интервьюер в brief-prompt.md обёрнут в `=====`).
+
+    Матчим маркер только как отдельную строку целиком — иначе цепляемся за inline-упоминание
+    `=====` в пояснительном тексте.
+    """
+    lines = text.splitlines()
+    idx = [i for i, ln in enumerate(lines) if ln.strip() == marker]
+    if len(idx) >= 2:
+        return "\n".join(lines[idx[0] + 1:idx[1]]).strip()
+    return text.strip()
+
+
 # ----------------------------------------------------------------- tools
 
 @mcp.tool()
@@ -243,6 +264,69 @@ def res_journal() -> str:
     if not fp.exists():
         return "(журнал пуст: experiments/journal.jsonl не найден)"
     return fp.read_text(encoding="utf-8")
+
+
+# --------------------------------------------------------------- prompts
+# Генеративный слой (ADR-0002, Фаза 2). У сервера нет своей LLM — prompts отдают
+# шаблон-инструкцию, а собирает лендинг модель хоста, опираясь на tools и resources.
+
+@mcp.prompt(title="Интервью для брифа лендинга")
+def brief_interview() -> str:
+    """Провести интервью и собрать структурированный бриф — единственный вход генератора.
+    Возвращает промпт-интервьюер системы (правдивость, блоки, формат вывода брифа)."""
+    return between_markers(read_skill("new-landing/reference/brief-prompt.md"))
+
+
+@mcp.prompt(title="Сгенерировать лендинг по брифу")
+def generate_landing(brief: str) -> str:
+    """Инструкция: собрать статический лендинг по готовому брифу, строго по контракту системы.
+    Генерацию выполняет модель хоста; контракт и скелет — в resources, проверка — tool check_landing."""
+    return (
+        "Сгенерируй статический лендинг по приведённому ниже брифу.\n\n"
+        "Жёсткие требования:\n"
+        "- Возьми за основу скелет — ресурс `landforge://skeleton`.\n"
+        "- Соблюдай контракт — ресурс `landforge://contract` (один H1, canonical, Open Graph, "
+        "JSON-LD, маркер сборки; ноль внешних CSS/JS на критическом пути — CSS/JS инлайн).\n"
+        "- Инвариант статики: контент в HTML, виден без JS.\n"
+        "- Правдивость: не выдумывай факты, цифры, кейсы, отзывы, гарантии. Чего нет в брифе — не пиши.\n"
+        "- Язык — русский, без лишних англицизмов.\n"
+        "- Плейсхолдеры аналитики ({{METRIKA_ID}}, {{GA4_ID}}, {{YANDEX_VERIFICATION}}, "
+        "{{GOOGLE_VERIFICATION}}) оставь как есть.\n\n"
+        "После генерации прогони инструмент `check_landing` по файлу и устрани все ERROR. "
+        "В `main` ничего не мёржь — человек в контуре.\n\n"
+        "=== БРИФ ===\n" + brief
+    )
+
+
+@mcp.prompt(title="Чеклист запуска A/B-теста")
+def ab_launch_checklist(landing: str = "", experiment: str = "") -> str:
+    """Выдать чеклист безопасного запуска A/B-теста (правила A/B системы + трафик-гейт)."""
+    head = "Чеклист запуска A/B-теста"
+    if experiment:
+        head += f" «{experiment}»"
+    if landing:
+        head += f" на лендинге {landing}"
+    return (
+        head + ":\n\n"
+        "Перед запуском:\n"
+        "- [ ] Прогнан `check_experiment` (стабильный cookie-сплит, вариант уходит в аналитику, "
+        "флаг AB_ACTIVE) и `check_landing` (контракт).\n"
+        "- [ ] Ровно одна переменная за тест; одновременно — только один активный тест.\n"
+        "- [ ] Аналитика и цели настроены; вариант прокидывается в Метрику (`params`) и/или GA4.\n"
+        "- [ ] Заведена карточка `experiments/<id>/experiment.md`; в журнале есть "
+        "`experiment_designed` и `variant_added`.\n"
+        "- [ ] Трафик-гейт: ≥100 визитов/день. Меньше — фоновый сплит без выводов или честный "
+        "before/after.\n\n"
+        "На старте:\n"
+        "- [ ] Выставить `AB_ACTIVE=true`.\n"
+        "- [ ] Длительность ≥ целого числа недель и критерий решения зафиксированы заранее.\n"
+        "- [ ] Залогировать событие `launched`.\n\n"
+        "Во время теста:\n"
+        "- [ ] Honest stopping — не «подглядывать» и не останавливать раньше срока.\n"
+        "- [ ] Победитель = primary-метрика выше без проседания guardrail.\n\n"
+        "После: решение и раскат — за человеком; залогировать `decided`, при раскате — "
+        "`rolled_out` (или `rolled_back`)."
+    )
 
 
 def main() -> None:

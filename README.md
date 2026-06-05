@@ -45,7 +45,8 @@ into any LLM (see `.claude/skills/new-landing/reference/`).
 Beyond Claude Code, the deterministic toolbox (validators, audit journal, UTM) is exposed as an
 **MCP server**, so Cursor, Claude Desktop or your own agent can call it too. Tools wrap the same
 scripts — one source of logic — and the contract, brief schema and skeleton are served as
-resources. Generation itself stays with the host's model.
+resources. Generative workflows (brief interview, landing generation, A/B checklist) are exposed
+as prompts; the generation itself stays with the host's model.
 
 ```bash
 pip install -e mcp     # then point your MCP client at the `landforge-mcp` stdio server
