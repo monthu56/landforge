@@ -2,6 +2,10 @@
 .playwright-mcp/
 _site/
 
+# Python (MCP-сервер mcp/)
+__pycache__/
+*.pyc
+
 # macOS
 .DS_Store
 
